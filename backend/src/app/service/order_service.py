@@ -1,9 +1,10 @@
 from decimal import Decimal
 from typing import cast
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute, selectinload
 from sqlmodel import col, select
-from ..exceptions import NotFoundException, ValidationException
+from ..exceptions import ConflictException, NotFoundException, ValidationException
 from ..model.customers import Customer
 from ..model.delivery_address import Address
 from ..model.enums import OrderStatus
@@ -99,7 +100,14 @@ async def create_order(db: AsyncSession, payload: OrderCreate) -> Order:
         items=links,
     )
     db.add(order)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise ConflictException(
+            "Order conflicts with existing data; its reference may already be in use."
+        ) from exc
+
     if order.id is None:
         raise RuntimeError("Order ID was not assigned after flush.")
     return await _load_order_with_items(db, order.id)
