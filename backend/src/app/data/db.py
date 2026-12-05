@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from pathlib import Path
 from sqlmodel import SQLModel # Keep this import - it will become active in the generated app.py file
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
@@ -31,7 +31,7 @@ AsyncSessionLocal = async_sessionmaker(
 
 
 # Dependency for FastAPI routes
-async def get_db() -> AsyncIterator[AsyncSession]:
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """
     Dependency that provides a database session to your routes.
     Usage in routes: db: AsyncSession = Depends(get_db)
